@@ -1,271 +1,90 @@
-## SourceCode
-
-// const result = await collection.query({
-//     queryTexts: ["커피"],
-//     nResults: 3,
-// })
-
-// printSearchResult(result)
-
-// const collection = await client.getOrCreateCollection({
-//     name: "test",
-//     embeddingFunction: embedder,
-//     metadata: {
-//         "hnsw:space": "cosine",
-//         embeddingModel: "bge-m3",
-//         embeddingDim: 1024,
-//         createdAt: "2026-12-27",
-//         chunkingVersion: "v1",
-//     }
-// })
-
-// await collection.add({
-//     ids: ["a", "b", "c"],
-//     documents: [
-//         "오늘 아침 따뜻한 라떼 한 잔",
-//         "출근길에 마신 아메리카노",
-//         "친구가 새 자전거를 샀다",
-//     ]
-// })
-
-// const result = await collection.query({
-//     queryTexts: ["커피 한 잔"],
-//     nResults: 3,
-// })
-
-// console.log("문서들: ", result.documents?.[0]);
-// console.log("거리들: ", result.distances?.[0]);
-
-// const fetched = await client.getCollection({ name: "test" });
-// console.log("컬렉션 메타데이터: ", fetched.metadata);
-
-// const result = await collection.query({
-//     queryTexts: ["커피 마시기 좋은 시간"],
-//     nResults: 3,
-// })
-
-// console.log(JSON.stringify(result, null, 2));
-
-// await collection.upsert({
-//     ids: ["doc-5", "doc-6"],
-//     documents: [
-//         "비행기는 하늘을 가른다.",
-//         "버스는 도시 곳곳을 잇는다.",
-//     ],
-//     metadatas: [
-//         { category: "transport", subcategory: "air" },
-//         { category: "transport", subcategory: "road" },
-//     ],
-// });
-
-// console.log("재추가 후 개수: ", await collection.count())
-
-// const all = await collection.get()
-// if (all.ids.length > 0) {
-//     await collection.delete({ ids: all.ids })
-// }
-
-// console.log("비운 뒤 개수: ", await collection.count());
-
-// await  collection.delete({
-//     where: { type: "temp" }
-// });
-
-// await collection.add({
-//     ids: ["temp-1", "temp-2", "temp-3"],
-//     documents: ["임시 1", "임시 2", "임시 3"],
-//     metadatas: [
-//         { type: "temp" },
-//         { type: "temp" },
-//         { type: "temp" },
-//     ],
-// })
-
-// console.log("삭제 후 개수: ", await collection.count())
-
-// await collection.delete({
-//     ids: ["doc-4", "doc-5"],
-// })
-
-// const all = await collection.get();
-// console.log("남은 문서 ids: ", all.ids)
-
-// await collection.delete({
-//     ids: ["doc-100"],
-// })
-
-// const result = await collection.get({ ids: ["doc-100"] });
-// console.log("삭제 후 조회 결과: ", result.ids.length)
-
-// const result1 = await collection.get({ ids: ["doc-4"] })
-// console.log("수정 전 메타데이터: ", result1.metadatas);
+# chromadb-example
 
-// await collection.upsert({
-//     ids: ["doc-100"],
-//     documents: ["같은 아이디로 다시 들어왔어요."],
-// });
+한국어 문서 3개를 문장 단위로 나누고, Ollama의 `bge-m3`로 임베딩한 뒤 ChromaDB에서 질의와 가까운 청크를 검색하는 TypeScript 예제입니다. RAG의 문서 색인과 검색 단계를 다루며, 검색 결과를 바탕으로 답변을 생성하는 단계는 포함하지 않습니다.
 
-// const result = await collection.get({ ids: ["doc-100"] })
-// console.log("upsert로 추가된 문서: ", result.documents);
+## 실습 범위
 
-// await collection.update({
-//     ids: ["doc-1"],
-//     documents: ["커피는 잠깐의 쉼을 선물한다."],
-// })
+| 질의 | 확인할 내용 |
+| --- | --- |
+| 원두 산지가 맛에 미치는 영향 | 커피 문서에서 산지와 풍미를 설명하는 부분이 검색되는지 |
+| 겨울에 전기차 충전이 느린 이유 | 질문과 문서의 표현이 달라도 관련 문장을 찾는지 |
+| 자전거로 통근할 때 신경 쓸 점 | 한 문서에서 나뉜 두 청크가 각각 어떤 정보를 담는지 |
+| 오늘 점심 메뉴 추천 | 문서에 답이 없는 질문에도 결과가 반환되는지 |
 
-// const result = await collection.get({ ids: ["doc-1"] })
-// console.log("수정된 문서: ", result.documents);
+## 설치
 
+Node.js 22와 npm, Chroma CLI(`chroma`), Ollama가 설치된 환경을 기준으로 합니다. Ollama 앱을 실행한 뒤 저장소 루트에서 다음 명령을 실행합니다.
 
+```powershell
+cd .\chromadb-example
+npm ci
+ollama pull bge-m3
+```
 
-// const preview = await collection.peek({ limit: 3 });
+## 사용법
 
-// console.log("미리보기 ids: ", preview.ids);
-// console.log("미리보기 문서: ", preview.documents);
+두 터미널 모두 **저장소 루트**에서 시작합니다. 이미 `chromadb-example` 폴더에 있다면 각 명령의 첫 줄을 생략합니다.
 
-// const result = await collection.get({
-//     where: {category: "transport"},
-// })
+### 터미널 1 — ChromaDB 서버
 
-// const result = await collection.get()
-// console.log("transport 카테고리 문서들: ", result.documents);
+```powershell
+cd .\chromadb-example
+chroma run --path ./chroma-data
+```
 
-// await collection.add({
-//     ids: ["doc-1", "doc-2", "doc-3"],
-//     documents: [
-//         "라떼 한 잔이 하루를 채워 준다.",
-//         "에스프레소는 짧지만 강렬하다.",
-//         "자동차는 도시를 빠르게 가로지른다.",
-//     ],
-// })
+서버가 시작되면 이 터미널을 열어 둡니다. `./chroma-data`는 명령을 실행한 폴더를 기준으로 정해지므로, 기존 데이터를 사용하려면 항상 같은 위치에서 실행합니다.
 
-// await collection.add({
-//     ids: ["doc-4", "doc-5"],
-//     documents: [
-//         "비행기는 하늘을 가른다.",
-//         "버스는 도시 곳곳을 잇는다.",
-//     ],
-//     metadatas: [
-//         {
-//             category: "transport", subcategory: "air"
-//         },
-//         {
-//             category: "transport", subcategory: "road"
-//         }
-//     ]
-// })
+### 터미널 2 — 색인 및 검색
 
-// await collection.add({
-//     ids: ["doc-1"],
-//     documents: ["이미 존재하는 id로 덮어쓰기 시도"],
-// })
+```powershell
+cd .\chromadb-example
+npm start
+```
 
-// const result = await collection.get({ ids: ["doc-1"] });
-// console.log("doc-1의 현재 내용: ", result.documents)
-// console.log("전체 개수: ", await collection.count());
+`npm start`는 문서 색인부터 네 가지 질의까지 순서대로 실행한 뒤 종료합니다. 질의를 바꾸려면 [src/index.ts](src/index.ts)의 `queries` 배열을 수정하고 터미널 2에서 `npm start`를 다시 실행합니다.
 
-// const count = await collection.count()
-// console.log("저장된 문서 개수: ", count)
+## 검색 결과
 
-/*
+빈 컬렉션에서 시작하면 콘솔에 `저장된 청크 개수: 6`이 출력됩니다. 각 질의 아래에는 가까운 청크 2개의 순위, 문서 제목, 거리(`distance`), 청크 본문이 표시됩니다.
 
-const heartbeat = await client.heartbeat();
-console.log("서버 응답", heartbeat)
+- **거리**는 코사인 거리입니다. 값이 작을수록 질의와 청크의 임베딩 방향이 가깝습니다.
+- **순위**는 청크 기준입니다. 같은 제목이 두 번 나오면 두 결과의 본문을 비교합니다.
+- **관련성**을 확인하려면 마지막 점심 메뉴 질의와 앞선 세 질의의 결과를 비교합니다. 현재는 거리 상한이 없어 문서에 답이 없어도 가장 가까운 청크 두 개를 반환합니다.
 
-await client.deleteCollection({
-    name: "getting-started",
-})
+## 색인 방식
 
-const collections = await client.listCollections();
-console.log("정리 후 컬렉션 목록: ", collections.map((c) => c.name))
+| 항목 | 설정 |
+| --- | --- |
+| 컬렉션 | `demo-chunks` |
+| 문서 및 질의 임베딩 | Ollama `bge-m3` · `POST http://localhost:11434/api/embed` |
+| ChromaDB | `http://localhost:8000` |
+| 청크 ID | `doc-{docIdx}-chunk-{chunkIdx}` |
+| 메타데이터 | `title`(원문 제목), `docIdx`(문서 순번), `chunkIdx`(문서 내 청크 순번) |
 
-const collection = await client.getOrCreateCollection({
-    name: "getting-started",
-})
+### 청크 구성 규칙
 
-await collection.add({
-    ids: ["doc-1"],
-    documents: ["커피는 마음의 안식이다."]
-})
+마침표, 느낌표, 물음표 뒤에 공백이 있으면 문장을 나눕니다. 원문 순서대로 문장을 묶되, 다음 문장을 더했을 때 120자를 넘으면 새 청크를 시작합니다. 문장 자체를 자르지 않으므로 120자는 목표 길이입니다.
 
-const count = await collection.count();
-console.log("저장된 문서 갯수: ", count)
+### 재실행 시 데이터 처리
 
-*/
+매 실행마다 `upsert`로 같은 ID의 청크를 갱신하고 새 ID를 추가합니다. 원문을 삭제하거나 청크 수가 줄어도 이전 ID는 자동으로 삭제되지 않습니다. 출력되는 개수는 컬렉션 전체 건수이므로 기존 데이터가 있으면 6보다 클 수 있습니다.
 
-/*
+## 실행 오류 확인
 
-const collection = await client.createCollection({
-    name: "articles"
-})
+| 증상 | 확인 방법 |
+| --- | --- |
+| `ChromaConnectionError` | 터미널 1에서 서버가 실행 중인지 확인하고 `Test-NetConnection localhost -Port 8000`으로 연결을 점검합니다. |
+| Ollama 연결 실패 | Ollama 앱을 실행하고 `ollama list`로 서버 응답과 모델 목록을 확인합니다. |
+| 모델 목록에 `bge-m3`가 없음 | `ollama pull bge-m3`로 모델을 받은 뒤 다시 실행합니다. |
 
-const collection = await client.getCollection({
-    name: "articles"
-})
+## 코드 구조
 
-console.log("생성된 컬렉션 이름: ", collection.name)
+| 파일 | 역할 |
+| --- | --- |
+| [src/index.ts](src/index.ts) | 컬렉션 준비, 청크 저장, 질의 실행 및 결과 출력 |
+| [src/sample-data.ts](src/sample-data.ts) | 커피, 전기차, 자전거 관련 샘플 문서 |
+| [src/chunker.ts](src/chunker.ts) | 문장 경계와 길이를 기준으로 본문 분할 |
+| [src/ollama.embedding.ts](src/ollama.embedding.ts) | Ollama 임베딩 API 호출 |
+| [src/utils.ts](src/utils.ts) | 검색 결과 출력용 보조 함수 |
 
-await client.deleteCollection({
-    name: "reviews",
-})
-
-const collections = await client.listCollections();
-console.log("정리 후 컬렉션 목록: ", collections.map((c) => c.name))
-
-*/
-
-/*
-
-const collection = await client.getOrCreateCollection({
-    name: "demo",
-    embeddingFunction: embedder,
-    metadata: {"hnsw:space": "cosine"}
-})
-
-console.log("임베딩 함수가 연결된 컬렉션 이름: ", collection.name)
-
-await collection.add({
-    ids: ["doc-1"],
-    documents: ["커피는 마음의 안식이다"]
-})
-
-const result = await collection.get({
-    ids: ["doc-1"],
-    include: ["documents", "embeddings"] as const,
-})
-
-console.log("문서: ", result.documents)
-console.log("벡터 길이: ", result.embeddings?.[0].length)
-
-*/
-
-/*
-
-const collection = await client.getOrCreateCollection({
-    name: "demo-timing",
-    embeddingFunction: embedder,
-    metadata: {"hnsw:space": "cosine"}
-})
-
-await collection.upsert({
-    ids: ["call-1"],
-    documents: ["임베딩 함수가 호출되어 벡터가 만들어진다."]
-})
-
-
-const dummy: number[] = Array.from({ length: 1024 }, () => 0)
-await collection.upsert({
-    ids: ["call-2"],
-    documents: ["벡터는 내가 직접 만들었다."],
-    embeddings: [dummy]
-})
-
-const result = await collection.get({
-    ids: ["call-1", "call-2"],
-    include: ["embeddings"] as const
-})
-
-console.log("1 벡터 길이: ", result.embeddings?.[0]?.slice(0, 5))
-console.log("2 벡터 길이: ", result.embeddings?.[1]?.slice(0, 5))
-
-*/
+[이전 실습 코드 모음](https://github.com/inhyuk2000/inflearn-rag-learning-study/blob/1492eda0d47f9ffb3c372803a39b83881067d1ba/chromadb-example/README.md)

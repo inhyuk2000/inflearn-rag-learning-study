@@ -39,7 +39,45 @@ await collection.upsert({
 const count = await collection.count();
 console.log("저장된 청크 개수: ", count);
 
+async function search(query: string, nResults = 3) {
+    const result = await collection.query({
+        queryTexts: [query],
+        nResults,
+    });
 
+    const documents = result.documents?.[0] ?? [];
+    const distances = result.distances?.[0] ?? [];
+    const metadatas = result.metadatas?.[0] ?? [];
+    const ids = result.ids[0];
+
+    console.log(`\n[질의] ${query}`);
+    console.log("-".repeat(60));
+
+    ids.forEach((id, i) => {
+        const dist = distances[i]?.toFixed(3);
+        const title = (metadatas[i] as { title?: string } | null)?.title ?? "(제목 없음)";
+        console.log(`[${i + 1}] ${title} (distance=${dist})`);
+        console.log(`    ${documents[i]}\n`);
+    });
+}
+
+const userQuery = process.argv[2]; // 외부에서 사용자 요청을 받는 부분 npm script로 동작.
+if (userQuery) {
+    await search(userQuery, 2);
+}
+
+// const queries = [
+//     "원두 산지가 맛에 미치는 영향",
+//     "겨울에 전기차 충전이 느린 이유",
+//     "자전거로 통근할 때 신경 쓸 점",
+//     "오늘 점심 메뉴 추천",
+// ]
+
+// for (const q of queries) {
+//     await search(q, 2);
+// }
+
+// await search("커피 원두에 따라 맛이 어떻게 달라지나요?");
 
 // console.log("준비된 컬렉션:", collection.name);
 
