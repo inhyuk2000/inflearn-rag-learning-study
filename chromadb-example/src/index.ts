@@ -39,10 +39,11 @@ await collection.upsert({
 const count = await collection.count();
 console.log("저장된 청크 개수: ", count);
 
-async function search(query: string, nResults = 3) {
+async function search(query: string, nResults = 3, dedupByDoc = false) {
+    const fetched = dedupByDoc ? nResults * 5 : nResults;
     const result = await collection.query({
         queryTexts: [query],
-        nResults,
+        nResults: fetched,
     });
 
     const documents = result.documents?.[0] ?? [];
@@ -50,21 +51,67 @@ async function search(query: string, nResults = 3) {
     const metadatas = result.metadatas?.[0] ?? [];
     const ids = result.ids[0];
 
+    const seen = new Set<number>();
+    const filtered: number[] = [];
+
+    for (let i = 0; i < ids.length; i++) {
+        const docIdx = (metadatas[i] as { docIdx?: number } | null)?.docIdx;
+        if (dedupByDoc && docIdx !== undefined) {
+            if (seen.has(docIdx)) continue;
+            seen.add(docIdx);
+        }
+        filtered.push(i);
+        if (filtered.length >= nResults) break;
+    }
+
     console.log(`\n[질의] ${query}`);
     console.log("-".repeat(60));
 
-    ids.forEach((id, i) => {
-        const dist = distances[i]?.toFixed(3);
-        const title = (metadatas[i] as { title?: string } | null)?.title ?? "(제목 없음)";
-        console.log(`[${i + 1}] ${title} (distance=${dist})`);
-        console.log(`    ${documents[i]}\n`);
+    filtered.forEach((idx, rank) => {
+        const dist = distances[idx]?.toFixed(3);
+        const title = (metadatas[idx] as { title?: string } | null)?.title ?? "(제목 없음)";
+        console.log(`[${rank + 1}] ${title} (distance=${dist})`);
+        console.log(`    ${docs[idx]}\n`);
     });
 }
 
-const userQuery = process.argv[2]; // 외부에서 사용자 요청을 받는 부분 npm script로 동작.
-if (userQuery) {
-    await search(userQuery, 2);
+async function searchWithThreshold(query: string, threshold = 0.5) {
+    const result = await collection.query({
+        queryTexts: [query],
+        nResults: 5,
+    });
+
+    const docs = result.documents?.[0] ?? [];
+    const distances = result.distances?.[0] ?? [];
+
+    console.log(`\n[질의] ${query} (threshold=${threshold})`);
+    console.log("-".repeat(60));
+
+    const filtered = distances
+        .map((dist, i) => ({ dist, doc: docs[i] }))
+        .filter((r): r is { dist: number; doc: string } =>
+            r.dist !== null && r.dist !== undefined && r.doc !== null && r.dist < threshold,
+        );
+
+    if (filtered.length === 0) {
+        console.log("관련도 있는 결과를 찾지 못했습니다.");
+        return;
+    }
+
+    filtered.forEach((r, i) => {
+        console.log(`[${i + 1}] (distance=${r.dist.toFixed(3)}) ${r.doc}`);
+    });
 }
+
+await searchWithThreshold("커피 원두 맛 차이", 0.5)
+await searchWithThreshold("오늘 점심 메뉴 추천", 0.5)
+
+// await search("커피 원두 맛 차이", 3, true);
+
+// const userQuery = process.argv[2]; // 외부에서 사용자 요청을 받는 부분 npm script로 동작.
+// if (userQuery) {
+//     await search(userQuery, 2);
+// }
 
 // const queries = [
 //     "원두 산지가 맛에 미치는 영향",
