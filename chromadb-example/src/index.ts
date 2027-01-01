@@ -103,8 +103,31 @@ async function searchWithThreshold(query: string, threshold = 0.5) {
     });
 }
 
-await searchWithThreshold("커피 원두 맛 차이", 0.5)
-await searchWithThreshold("오늘 점심 메뉴 추천", 0.5)
+// RAG 답변 품질이 낮은 케이스
+// 1. 너무 구체적인 질문: "에티오피아 게이샤 원두 가격대"
+// 2. 동음이의어: "충전이 잘 안된다." -> 전기차 충전, 핸드폰 충전
+
+// Embedding 이 동일하게 되었는 지 점검. (결정적인 요소가 있는지 확인)
+const [a] = await embedder.generate(["커피 한 잔"]);
+const [b] = await embedder.generate(["커피 한 잔"]);
+
+// console.log("같은 결과 여부: ", JSON.stringify(a) === JSON.stringify(b));
+// console.log("a 첫 다섯 값: ", a.slice(0, 5));
+// console.log("b 첫 다섯 값: ", b.slice(0, 5));
+
+const result = await collection.query({
+    queryTexts: ["양자역학의 슈뢰딩거 방정식"],
+    nResults: 5,
+});
+
+// 최소값:  0.686, 평균값:  0.714 -> collection 안에 이 query에 가까운 답변이 없음.
+const distances = result.distances?.[0] ?? [];
+console.log("distance 분포: ", distances.map((d) => d.toFixed(3)));
+console.log("최소값: ", Math.min(...distances).toFixed(3));
+console.log("평균값: ", (distances.reduce((a, b) => a + b, 0) / distances.length).toFixed(3));
+
+// await searchWithThreshold("커피 원두 맛 차이", 0.5);
+// await searchWithThreshold("오늘 점심 메뉴 추천", 0.5);
 
 // await search("커피 원두 맛 차이", 3, true);
 
